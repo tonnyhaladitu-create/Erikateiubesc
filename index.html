@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<title>erikateiubesc</title>
+<style>
+body { margin:0; padding:0; background-color:pink; overflow:hidden; font-family:Arial,sans-serif; }
+.box { background:white; padding:20px; margin:auto; width:80%; max-width:400px; border-radius:10px; box-shadow:0 0 10px #888; margin-top:20px; text-align:center; }
+input[type="password"] { padding:10px; width:90%; border-radius:5px; border:none; margin-bottom:5px; font-size:16px; }
+button { padding:10px 20px; border:none; background:hotpink; color:white; border-radius:5px; cursor:pointer; font-size:16px; margin-top:10px; }
+.emoji { position:fixed; font-size:24px; animation:floatUp 4s linear forwards; z-index:50; user-select:none; }
+@keyframes floatUp { 0%{transform:translateY(0); opacity:1;} 100%{transform:translateY(-150vh); opacity:0;} }
+#settings, #special, #puzzlePage, #wheelPage { max-width:300px; margin-top:10px; }
+#special img { width:90%; max-width:300px; border-radius:10px; margin-top:10px; }
+#counter { font-size:14px; margin-top:10px; color:gray; }
+#sliderContainer { margin-top:15px; }
+#puzzle { display:grid; grid-template-columns: repeat(3, 90px); grid-gap:2px; justify-content:center; }
+#puzzle div { width:90px; height:90px; border:1px solid #888; background-size:270px 270px; background-repeat:no-repeat; cursor:grab; display:flex; align-items:center; justify-content:center; font-weight:bold; color:white; font-size:16px; }
+#wheel { width:250px; height:250px; border-radius:50%; border:5px solid hotpink; margin:auto; position:relative; transition: transform 3s cubic-bezier(0.33, 1, 0.68, 1); display:flex; align-items:center; justify-content:center; font-size:18px; }
+#wheel div { position:absolute; width:50%; height:50%; transform-origin:100% 100%; text-align:right; padding-right:10px; }
+#wheelResult { margin-top:10px; color:hotpink; font-weight:bold; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login" class="box">
+  <input type="password" id="password" placeholder="Parola">
+  <div style="font-size:14px; color:gray;">indiciu: data noastră</div>
+  <button onclick="checkPassword()">Accesează</button>
+</div>
+
+<!-- PAGINA PRINCIPALA -->
+<div id="main" class="box" style="display:none;">
+  <button onclick="goToSpecial()">Apasă-mă! 😍</button><br>
+  <button onclick="goToPuzzle()">Puzzle Time! 💞</button><br>
+  <button onclick="goToWheel()">Roata pupicilor 🎡</button>
+</div>
+
+<!-- SETARI -->
+<div id="settings" class="box" style="display:none;">
+  <h4>Setări</h4>
+  <h5>Muzica</h5>
+  <button onclick="changeMusic('pelele.mp3')">Pelele</button>
+  <button onclick="changeMusic('melodia2.mp3')">Preety Baby</button>
+  <h5>Culoare</h5>
+  <button onclick="changeColor('pink')">Roz</button>
+  <button onclick="changeColor('red')">Roșu</button>
+  <button onclick="changeColor('black')">Negru</button>
+  <button onclick="changeColor('blue')">Albastru</button>
+</div>
+
+<!-- SECȚIUNE SPECIALĂ -->
+<div id="special" class="box" style="display:none;">
+  <div id="counter">De cât timp suntem împreună: 0 zile 0 ore 0 min 0 sec</div>
+  <img src="poza1.jpg" alt="Poza 1">
+  <img src="poza2.jpg" alt="Poza 2">
+  <div id="sliderContainer">
+    <input type="range" min="0" max="100" value="0" id="slider">
+    <div id="sliderMessage" style="margin-top:5px; color:hotpink;">Cât de mult mă iubești?</div>
+  </div>
+  <br>
+  <button onclick="goBackSpecial()">Înapoi</button>
+</div>
+
+<!-- PAGINA PUZZLE -->
+<div id="puzzlePage" class="box" style="display:none;">
+  <h4>Puzzle Time! 💞</h4>
+  <div id="puzzle"></div>
+  <div id="puzzleMessage" style="margin-top:10px; color:hotpink;"></div>
+  <br>
+  <button onclick="goBackSpecial()">Înapoi</button>
+</div>
+
+<!-- PAGINA ROATA -->
+<div id="wheelPage" class="box" style="display:none;">
+  <h4>Roata pupicilor 🎡</h4>
+  <div id="wheel">
+    <div style="transform: rotate(0deg)">1</div>
+    <div style="transform: rotate(90deg)">5</div>
+    <div style="transform: rotate(180deg)">10</div>
+    <div style="transform: rotate(270deg)">15</div>
+  </div>
+  <button onclick="spinWheel()">Învârte roata!</button>
+  <div id="wheelResult"></div>
+  <br>
+  <button onclick="goBackWheel()">Înapoi</button>
+</div>
+
+<!-- MUZICA -->
+<audio id="bgMusic" src="pelele.mp3" loop></audio>
+
+<!-- SortableJS pentru drag & drop touch -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+
+<script>
+// Emoji-uri
+const emojis=["❤️","💖","💜","💛","💚","💙","🐱","🌸","🌺","🌷","😻","💍","🌼","🐶","🍓"];
+function createEmoji(){ 
+  const e=document.createElement("div"); 
+  e.className="emoji"; 
+  e.textContent=emojis[Math.floor(Math.random()*emojis.length)]; 
+  e.style.left=Math.random()*window.innerWidth+"px"; 
+  e.style.fontSize=(16+Math.random()*30)+"px"; 
+  document.body.appendChild(e); 
+  setTimeout(()=>e.remove(),4000);
+}
+function startEmojis(){ createEmoji(); setInterval(createEmoji,200);}
+
+// Muzica
+const audio=document.getElementById("bgMusic");
+audio.play().catch(()=>console.log("Click to allow audio"));
+
+// LOGIN
+function checkPassword(){
+  const pass=document.getElementById("password").value;
+  if(pass==="10.09.24"){
+    document.getElementById("login").style.display="none";
+    document.getElementById("main").style.display="block";
+    document.getElementById("settings").style.display="block";
+    startEmojis();
+  }else{ alert("Parola greșită!"); }
+}
+
+// PAGINA SPECIALĂ
+function goToSpecial(){
+  document.getElementById("main").style.display="none";
+  document.getElementById("settings").style.display="none";
+  document.getElementById("special").style.display="block";
+  startCounter();
+  startEmojis();
+}
+function goBackSpecial(){
+  document.getElementById("special").style.display="none";
+  document.getElementById("puzzlePage").style.display="none";
+  document.getElementById("wheelPage").style.display="none";
+  document.getElementById("main").style.display="block";
+  document.getElementById("settings").style.display="block";
+}
+
+// Contor live
+function startCounter(){
+  const counterDiv=document.getElementById("counter");
+  const startDate=new Date(2024,8,10);
+  setInterval(()=>{
+    const now=new Date();
+    const diff=now-startDate;
+    const days=Math.floor(diff/(1000*60*60*24));
+    const hours=Math.floor((diff%(1000*60*60*24))/(1000*60*60));
+    const mins=Math.floor((diff%(1000*60*60))/(1000*60));
+    const secs=Math.floor((diff%(1000*60))/1000);
+    counterDiv.textContent=`De cât timp suntem împreună: ${days} zile ${hours} ore ${mins} min ${secs} sec`;
+  },1000);
+}
+
+// Slider
+const slider=document.getElementById("slider");
+const sliderMsg=document.getElementById("sliderMessage");
+slider.addEventListener("input",function(){
+  const val=parseInt(slider.value);
+  if(val<20) sliderMsg.textContent="Cât de mult mă iubești?";
+  else if(val<40) sliderMsg.textContent="serios, atât?:(";
+  else if(val<60) sliderMsg.textContent="hai că ești nesi";
+  else if(val<80) sliderMsg.textContent="se poate mai mult, fai fata";
+  else if(val<100) sliderMsg.textContent="te-am supărat cu ceva?";
+  else sliderMsg.textContent="așa ziceam și eu urato";
+});
+
+// Puzzle cu SortableJS
+const puzzleDiv = document.getElementById("puzzle");
+const puzzleMessage = document.getElementById("puzzleMessage");
+const pieces = [...Array(9).keys()];
+
+function goToPuzzle(){
+  document.getElementById("main").style.display="none";
+  puzzlePage.style.display="block";
+  puzzleMessage.textContent="";
+  createPuzzle();
+}
+
+function createPuzzle(){
+  puzzleDiv.innerHTML = "";
+  let shuffled = [...pieces].sort(() => Math.random() - 0.5);
+  shuffled.forEach((num)=>{
+    const div = document.createElement("div");
+    div.style.backgroundImage = "url('poza1.jpg')";
+    div.style.backgroundPosition = `-${(num%3)*90}px -${Math.floor(num/3)*90}px`;
+    div.style.backgroundSize = "270px 270px";
+    div.dataset.correct = num;
+    puzzleDiv.appendChild(div);
+  });
+
+  new Sortable(puzzleDiv, {
+    animation: 150,
+    swapThreshold: 0.65,
+    onEnd: checkPuzzleSortable
+  });
+}
+
+function checkPuzzleSortable(){
+  const divs = [...puzzleDiv.children];
+  for(let i=0;i<divs.length;i++){
+    if(parseInt(divs[i].dataset.correct)!==i) return;
+  }
+  puzzleMessage.textContent="Bravo, te iubesc!";
+}
+
+// Setări
+function changeColor(color){ document.body.style.backgroundColor=color; }
+function changeMusic(filename){ audio.src=filename; audio.play(); }
+
+// ROATA PUPICILOR
+const wheel = document.getElementById("wheel");
+const wheelResult = document.getElementById("wheelResult");
+const wheelValues = [1,5,10,15];
+
+function goToWheel(){
+  document.getElementById("main").style.display="none";
+  document.getElementById("wheelPage").style.display="block";
+  startEmojis();
+}
+
+function goBackWheel(){
+  document.getElementById("wheelPage").style.display="none";
+  document.getElementById("main").style.display="block";
+}
+
+function spinWheel(){
+  const randIndex = Math.floor(Math.random()*wheelValues.length);
+  const result = wheelValues[randIndex];
+  const degrees = 360*5 + randIndex*90; // 5 rotiri complete
+  wheel.style.transform = `rotate(${degrees}deg)`;
+  setTimeout(()=> wheelResult.textContent=`Ai primit: ${result} pupic(i)!`, 3000);
+}
+
+startEmojis();
+</script>
+</body>
+</html>
